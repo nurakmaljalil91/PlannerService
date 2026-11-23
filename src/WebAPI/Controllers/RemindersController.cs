@@ -74,6 +74,21 @@ public class RemindersController : ControllerBase
         => Ok(await _mediator.Send(command));
 
     /// <summary>
+    /// Updates an existing reminder identified by the route.
+    /// </summary>
+    /// <param name="id">The identifier of the reminder to update; takes precedence over any id in the body.</param>
+    /// <param name="command">The command containing the updated reminder details.</param>
+    /// <returns>The updated <see cref="ReminderDto"/>.</returns>
+    [HttpPatch("{id:long}")]
+    public async Task<ActionResult<BaseResponse<ReminderDto>>> UpdateReminderById(
+        long id,
+        [FromBody] UpdateReminderCommand command)
+    {
+        command.Id = id;
+        return Ok(await _mediator.Send(command));
+    }
+
+    /// <summary>
     /// Deletes a reminder by its identifier.
     /// </summary>
     /// <param name="id">The identifier of the reminder to delete.</param>
