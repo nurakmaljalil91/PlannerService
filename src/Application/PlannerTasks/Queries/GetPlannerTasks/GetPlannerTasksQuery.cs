@@ -29,6 +29,12 @@ public class GetPlannerTasksQuery : PaginatedRequest, IRequest<BaseResponse<Pagi
     /// Gets or sets the optional exclusive end of the visible range to filter tasks by.
     /// </summary>
     public DateTime? RangeEnd { get; set; }
+
+    /// <summary>
+    /// Gets or sets an optional completion state to filter tasks by. When <c>null</c>, tasks are returned
+    /// whatever their completion state.
+    /// </summary>
+    public bool? IsCompleted { get; set; }
 }
 
 /// <summary>
@@ -78,9 +84,17 @@ public class GetPlannerTasksQueryHandler : IRequestHandler<GetPlannerTasksQuery,
                 (t.Reminder.HasValue && t.Reminder.Value >= rangeStart && t.Reminder.Value < rangeEnd));
         }
 
-        query = query
-            .ApplyFilters(request.Filter)
-            .ApplySorting(request.SortBy, request.Descending);
+        if (request.IsCompleted.HasValue)
+        {
+            var isCompleted = request.IsCompleted.Value;
+            query = query.Where(t => t.IsCompleted == isCompleted);
+        }
+
+        query = query.ApplyFilters(request.Filter);
+
+        query = IsAscendingDueDateSort(request)
+            ? query.OrderBy(t => t.DueDate == null).ThenBy(t => t.DueDate).ThenBy(t => t.Id)
+            : query.ApplySorting(request.SortBy, request.Descending);
 
         var page = request.Page <= 0 ? 1 : request.Page;
         var pageSize = request.Total <= 0 ? 10 : request.Total;
@@ -99,4 +113,13 @@ public class GetPlannerTasksQueryHandler : IRequestHandler<GetPlannerTasksQuery,
             paginatedResult,
             $"Successfully retrieved {paginatedResult.Items?.Count() ?? 0} planner tasks.");
     }
+
+    /// <summary>
+    /// Determines whether the request asks for ascending due-date ordering, which places undated tasks last.
+    /// </summary>
+    /// <param name="request">The query request.</param>
+    /// <returns><c>true</c> when sorting by due date ascending; otherwise <c>false</c>.</returns>
+    private static bool IsAscendingDueDateSort(GetPlannerTasksQuery request)
+        => !request.Descending
+            && string.Equals(request.SortBy, nameof(PlannerTaskDto.DueDate), StringComparison.OrdinalIgnoreCase);
 }

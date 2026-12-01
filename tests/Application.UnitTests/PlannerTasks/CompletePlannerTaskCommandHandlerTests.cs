@@ -59,4 +59,37 @@ public class CompletePlannerTaskCommandHandlerTests
         Assert.True(result.Success);
         Assert.True(result.Data!.IsCompleted);
     }
+
+    /// <summary>
+    /// Verifies that <see cref="CompletePlannerTaskCommandHandler.Handle"/> sets <c>IsCompleted</c> to <c>false</c>
+    /// when the command requests an incomplete state for a completed task.
+    /// </summary>
+    [Fact]
+    public async Task Handle_IncompleteCommand_SetsIsCompletedToFalse()
+    {
+        await using var context = TestDbContextFactory.Create();
+
+        var calendar = new Calendar { Title = "Cal", UserId = Owner };
+        context.Calendars.Add(calendar);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var task = new PlannerTask
+        {
+            Title = "Completed Task",
+            Priority = PriorityLevel.Low,
+            IsCompleted = true,
+            CalendarId = calendar.Id
+        };
+        context.PlannerTasks.Add(task);
+        await context.SaveChangesAsync(CancellationToken.None);
+
+        var handler = new CompletePlannerTaskCommandHandler(context, new TestUser(Owner));
+        var result = await handler.Handle(
+            new CompletePlannerTaskCommand { Id = task.Id, IsCompleted = false },
+            CancellationToken.None);
+
+        Assert.True(result.Success);
+        Assert.False(result.Data!.IsCompleted);
+        Assert.False(context.PlannerTasks.Single(t => t.Id == task.Id).IsCompleted);
+    }
 }
