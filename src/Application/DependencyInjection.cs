@@ -23,6 +23,19 @@ using Application.Events.Commands.UpdateEvent;
 using Application.Events.Dtos;
 using Application.Events.Queries.GetEventById;
 using Application.Events.Queries.GetEvents;
+using Application.PlannerListItems.Commands.AddPlannerListItem;
+using Application.PlannerListItems.Commands.DeletePlannerListItem;
+using Application.PlannerListItems.Commands.SetPlannerListItemChecked;
+using Application.PlannerListItems.Commands.UpdatePlannerListItem;
+using Application.PlannerListItems.Dtos;
+using Application.PlannerListItems.Queries.GetPlannerListItemById;
+using Application.PlannerListItems.Queries.GetPlannerListItems;
+using Application.PlannerLists.Commands.CreatePlannerList;
+using Application.PlannerLists.Commands.DeletePlannerList;
+using Application.PlannerLists.Commands.UpdatePlannerList;
+using Application.PlannerLists.Dtos;
+using Application.PlannerLists.Queries.GetPlannerListById;
+using Application.PlannerLists.Queries.GetPlannerLists;
 using Application.PlannerTasks.Commands.CompletePlannerTask;
 using Application.PlannerTasks.Commands.CreatePlannerTask;
 using Application.PlannerTasks.Commands.DeletePlannerTask;
@@ -97,6 +110,21 @@ public static class DependencyInjection
         services.AddScoped<IRequestHandler<CreateReminderCommand, BaseResponse<ReminderDto>>, CreateReminderCommandHandler>();
         services.AddScoped<IRequestHandler<UpdateReminderCommand, BaseResponse<ReminderDto>>, UpdateReminderCommandHandler>();
         services.AddScoped<IRequestHandler<DeleteReminderCommand, BaseResponse<string>>, DeleteReminderCommandHandler>();
+
+        // List handlers
+        services.AddScoped<IRequestHandler<GetPlannerListsQuery, BaseResponse<IReadOnlyList<PlannerListDto>>>, GetPlannerListsQueryHandler>();
+        services.AddScoped<IRequestHandler<GetPlannerListByIdQuery, BaseResponse<PlannerListDto>>, GetPlannerListByIdQueryHandler>();
+        services.AddScoped<IRequestHandler<CreatePlannerListCommand, BaseResponse<PlannerListDto>>, CreatePlannerListCommandHandler>();
+        services.AddScoped<IRequestHandler<UpdatePlannerListCommand, BaseResponse<PlannerListDto>>, UpdatePlannerListCommandHandler>();
+        services.AddScoped<IRequestHandler<DeletePlannerListCommand, BaseResponse<string>>, DeletePlannerListCommandHandler>();
+
+        // List item handlers
+        services.AddScoped<IRequestHandler<GetPlannerListItemsQuery, BaseResponse<IReadOnlyList<PlannerListItemDto>>>, GetPlannerListItemsQueryHandler>();
+        services.AddScoped<IRequestHandler<GetPlannerListItemByIdQuery, BaseResponse<PlannerListItemDto>>, GetPlannerListItemByIdQueryHandler>();
+        services.AddScoped<IRequestHandler<AddPlannerListItemCommand, BaseResponse<PlannerListItemDto>>, AddPlannerListItemCommandHandler>();
+        services.AddScoped<IRequestHandler<UpdatePlannerListItemCommand, BaseResponse<PlannerListItemDto>>, UpdatePlannerListItemCommandHandler>();
+        services.AddScoped<IRequestHandler<SetPlannerListItemCheckedCommand, BaseResponse<PlannerListItemDto>>, SetPlannerListItemCheckedCommandHandler>();
+        services.AddScoped<IRequestHandler<DeletePlannerListItemCommand, BaseResponse<string>>, DeletePlannerListItemCommandHandler>();
 
         return services;
     }

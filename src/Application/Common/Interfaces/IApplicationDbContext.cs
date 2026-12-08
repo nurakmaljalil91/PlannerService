@@ -34,6 +34,16 @@ public interface IApplicationDbContext
     DbSet<CalendarSubscription> CalendarSubscriptions { get; }
 
     /// <summary>
+    /// Gets the set of user-owned lists.
+    /// </summary>
+    DbSet<PlannerList> PlannerLists { get; }
+
+    /// <summary>
+    /// Gets the set of list items.
+    /// </summary>
+    DbSet<PlannerListItem> PlannerListItems { get; }
+
+    /// <summary>
     /// Saves all changes made in this context to the database asynchronously.
     /// </summary>
     /// <param name="cancellationToken">A token to cancel the operation.</param>

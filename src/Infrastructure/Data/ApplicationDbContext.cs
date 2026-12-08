@@ -39,6 +39,16 @@ public class ApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<CalendarSubscription> CalendarSubscriptions => Set<CalendarSubscription>();
 
     /// <summary>
+    /// Gets the set of user-owned lists.
+    /// </summary>
+    public DbSet<PlannerList> PlannerLists => Set<PlannerList>();
+
+    /// <summary>
+    /// Gets the set of list items.
+    /// </summary>
+    public DbSet<PlannerListItem> PlannerListItems => Set<PlannerListItem>();
+
+    /// <summary>
     /// Configures the entity model for the context.
     /// </summary>
     /// <param name="modelBuilder">The builder used to construct the model for this context.</param>

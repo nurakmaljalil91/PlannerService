@@ -44,6 +44,16 @@ public sealed class TestApplicationDbContext : DbContext, IApplicationDbContext
     public DbSet<CalendarSubscription> CalendarSubscriptions => Set<CalendarSubscription>();
 
     /// <summary>
+    /// Gets the set of user-owned lists.
+    /// </summary>
+    public DbSet<PlannerList> PlannerLists => Set<PlannerList>();
+
+    /// <summary>
+    /// Gets the set of list items.
+    /// </summary>
+    public DbSet<PlannerListItem> PlannerListItems => Set<PlannerListItem>();
+
+    /// <summary>
     /// Configures the entity mappings for the context.
     /// </summary>
     /// <param name="modelBuilder">The builder being used to construct the model for this context.</param>
@@ -82,6 +92,22 @@ public sealed class TestApplicationDbContext : DbContext, IApplicationDbContext
             builder.HasOne(x => x.Event)
                 .WithMany(x => x.Reminders)
                 .HasForeignKey(x => x.EventId);
+        });
+
+        modelBuilder.Entity<PlannerList>(builder =>
+        {
+            builder.HasKey(x => x.Id);
+            builder.HasMany(x => x.Items)
+                .WithOne(x => x.List)
+                .HasForeignKey(x => x.ListId)
+                .OnDelete(DeleteBehavior.Cascade);
+            builder.Navigation(x => x.Items)
+                .UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<PlannerListItem>(builder =>
+        {
+            builder.HasKey(x => x.Id);
         });
 
         modelBuilder.Entity<CalendarSubscription>(builder =>

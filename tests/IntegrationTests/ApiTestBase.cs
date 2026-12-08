@@ -55,6 +55,27 @@ public abstract class ApiTestBase
     }
 
     /// <summary>
+    /// Creates a client authenticated as <paramref name="userId"/>. When <paramref name="patScope"/> is given,
+    /// the token is marked as exchanged from a personal access token carrying that scope.
+    /// </summary>
+    /// <param name="userId">The user the token identifies.</param>
+    /// <param name="patScope">Optional space-separated PAT scopes.</param>
+    /// <returns>The authenticated client.</returns>
+    protected HttpClient CreateAuthenticatedClient(Guid userId, string? patScope = null)
+    {
+        var client = CreateClient();
+        var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
+        if (patScope is not null)
+        {
+            claims.Add(new Claim("token_use", "pat"));
+            claims.Add(new Claim("scope", patScope));
+        }
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", WriteToken(claims));
+        return client;
+    }
+
+    /// <summary>
     /// Reads the response content and deserializes it to the specified type.
     /// </summary>
     /// <typeparam name="T">The type to deserialize to.</typeparam>
@@ -76,6 +97,11 @@ public abstract class ApiTestBase
             new(ClaimTypes.Role, "Admin")
         };
 
+        return WriteToken(claims);
+    }
+
+    private static string WriteToken(IEnumerable<Claim> claims)
+    {
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(ApiFactory.JwtKey));
         var credentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
         var expires = DateTime.UtcNow.AddMinutes(ApiFactory.JwtExpiryMinutes);
