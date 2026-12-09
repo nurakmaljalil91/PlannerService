@@ -5,7 +5,10 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using Application.Common.Interfaces;
+using Domain.Entities;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 
 namespace IntegrationTests;
@@ -29,6 +32,23 @@ public abstract class ApiTestBase
     protected ApiTestBase(ApiFactory factory)
     {
         _factory = factory;
+    }
+
+    /// <summary>
+    /// Adds a calendar owned by <paramref name="owner"/> straight to the database, since creating one
+    /// through the API checks the user with UserService.
+    /// </summary>
+    /// <param name="owner">The owning user.</param>
+    /// <param name="title">The calendar title.</param>
+    /// <returns>The calendar identifier.</returns>
+    protected async Task<long> SeedCalendarAsync(Guid owner, string title = "Personal")
+    {
+        using var scope = _factory.Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        var calendar = new Calendar { Title = title, UserId = owner };
+        context.Calendars.Add(calendar);
+        await context.SaveChangesAsync(CancellationToken.None);
+        return calendar.Id;
     }
 
     /// <summary>

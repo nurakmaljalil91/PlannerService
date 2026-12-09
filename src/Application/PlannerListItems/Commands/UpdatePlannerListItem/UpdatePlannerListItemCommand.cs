@@ -5,13 +5,14 @@ using Application.PlannerListItems.Dtos;
 using Domain.Common;
 using FluentValidation;
 using Mediator;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.PlannerListItems.Commands.UpdatePlannerListItem;
 
 /// <summary>
 /// Command to replace an item's text, note, quantity and unit, and optionally move it. Its checked state is not changed.
 /// </summary>
-public class UpdatePlannerListItemCommand : IRequest<BaseResponse<PlannerListItemDto>>
+public class UpdatePlannerListItemCommand : IRequest<BaseResponse<PlannerListItemDto>>, IListItemKindFields
 {
     /// <summary>
     /// Gets or sets the identifier of the item.
@@ -37,6 +38,24 @@ public class UpdatePlannerListItemCommand : IRequest<BaseResponse<PlannerListIte
     /// Gets or sets the unit; <c>null</c> clears it.
     /// </summary>
     public string? Unit { get; set; }
+
+    /// <inheritdoc />
+    public decimal? Price { get; set; }
+
+    /// <inheritdoc />
+    public string? Currency { get; set; }
+
+    /// <inheritdoc />
+    public string? Url { get; set; }
+
+    /// <inheritdoc />
+    public string? Priority { get; set; }
+
+    /// <inheritdoc />
+    public string? Category { get; set; }
+
+    /// <inheritdoc />
+    public DateOnly? TargetDate { get; set; }
 
     /// <summary>
     /// Gets or sets a new position; <c>null</c> keeps the current one.
@@ -72,11 +91,17 @@ public class UpdatePlannerListItemCommandHandler : IRequestHandler<UpdatePlanner
     public async Task<BaseResponse<PlannerListItemDto>> Handle(UpdatePlannerListItemCommand request, CancellationToken cancellationToken)
     {
         var entity = await _context.GetOwnedItemAsync(request.Id, _user.UserId, cancellationToken);
+        var kind = await _context.PlannerLists
+            .Where(l => l.Id == entity.ListId)
+            .Select(l => l.Kind)
+            .FirstAsync(cancellationToken);
+        ListItemKindFields.EnsureFitsKind(kind, request);
 
         entity.Text = request.Text!.Trim();
         entity.Note = ListItemRules.TrimToNull(request.Note);
         entity.Quantity = request.Quantity;
         entity.Unit = ListItemRules.TrimToNull(request.Unit);
+        ListItemKindFields.ApplyTo(entity, kind, request);
 
         if (request.SortOrder is { } sortOrder)
         {
@@ -85,7 +110,7 @@ public class UpdatePlannerListItemCommandHandler : IRequestHandler<UpdatePlanner
 
         await _context.SaveChangesAsync(cancellationToken);
 
-        return BaseResponse<PlannerListItemDto>.Ok(new PlannerListItemDto(entity), "List item updated.");
+        return BaseResponse<PlannerListItemDto>.Ok(await ListItemDtos.ForItemAsync(_context, entity, cancellationToken), "List item updated.");
     }
 }
 
@@ -100,5 +125,6 @@ public class UpdatePlannerListItemCommandValidator : AbstractValidator<UpdatePla
     public UpdatePlannerListItemCommandValidator()
     {
         this.ApplyItemFieldRules(x => x.Text, x => x.Note, x => x.Quantity, x => x.Unit);
+        Include(new ListItemKindFieldsValidator<UpdatePlannerListItemCommand>());
     }
 }

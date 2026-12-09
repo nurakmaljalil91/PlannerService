@@ -12,7 +12,8 @@ public class PlannerListItemDto
     /// Initializes a new instance of the <see cref="PlannerListItemDto"/> class from a <see cref="PlannerListItem"/> entity.
     /// </summary>
     /// <param name="source">The source item.</param>
-    public PlannerListItemDto(PlannerListItem source)
+    /// <param name="scheduledEvent">The event the item is scheduled as, if it still exists.</param>
+    public PlannerListItemDto(PlannerListItem source, ScheduledEventDto? scheduledEvent = null)
     {
         Id = source.Id;
         ListId = source.ListId;
@@ -23,6 +24,14 @@ public class PlannerListItemDto
         IsChecked = source.IsChecked;
         CheckedAt = source.CheckedAt;
         SortOrder = source.SortOrder;
+        Price = source.Price;
+        Currency = source.Currency;
+        Url = source.Url;
+        Priority = ListItemNames.ToName(source.Priority);
+        Category = ListItemNames.ToName(source.Category);
+        TargetDate = source.TargetDate;
+        DoneNote = source.DoneNote;
+        ScheduledEvent = scheduledEvent;
     }
 
     /// <summary>
@@ -69,4 +78,44 @@ public class PlannerListItemDto
     /// Gets the position of the item within its list.
     /// </summary>
     public int SortOrder { get; init; }
+
+    /// <summary>
+    /// Gets the price of a wishlist item.
+    /// </summary>
+    public decimal? Price { get; init; }
+
+    /// <summary>
+    /// Gets the ISO 4217 currency of <see cref="Price"/>.
+    /// </summary>
+    public string? Currency { get; init; }
+
+    /// <summary>
+    /// Gets a link to a wishlist item.
+    /// </summary>
+    public string? Url { get; init; }
+
+    /// <summary>
+    /// Gets the priority of a wishlist item: <c>low</c>, <c>medium</c> or <c>high</c>; <c>null</c> for other kinds.
+    /// </summary>
+    public string? Priority { get; init; }
+
+    /// <summary>
+    /// Gets the category of a bucket list item.
+    /// </summary>
+    public string? Category { get; init; }
+
+    /// <summary>
+    /// Gets the date a bucket list item is aimed at.
+    /// </summary>
+    public DateOnly? TargetDate { get; init; }
+
+    /// <summary>
+    /// Gets the note recorded when a bucket list item was done.
+    /// </summary>
+    public string? DoneNote { get; init; }
+
+    /// <summary>
+    /// Gets the Planner event a bucket list item is scheduled as; <c>null</c> when not scheduled or the event was deleted.
+    /// </summary>
+    public ScheduledEventDto? ScheduledEvent { get; init; }
 }

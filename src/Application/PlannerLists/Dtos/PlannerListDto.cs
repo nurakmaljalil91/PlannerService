@@ -1,5 +1,6 @@
 #nullable enable
 using Domain.Entities;
+using Domain.Enums;
 
 namespace Application.PlannerLists.Dtos;
 
@@ -14,7 +15,8 @@ public class PlannerListDto
     /// <param name="source">The source list.</param>
     /// <param name="openCount">The number of unchecked items in the list.</param>
     /// <param name="totalCount">The total number of items in the list.</param>
-    public PlannerListDto(PlannerList source, int openCount, int totalCount)
+    /// <param name="unboughtTotals">For a wishlist, the unbought totals per currency.</param>
+    public PlannerListDto(PlannerList source, int openCount, int totalCount, IReadOnlyList<CurrencyAmountDto>? unboughtTotals = null)
     {
         Id = source.Id;
         Name = source.Name;
@@ -23,6 +25,7 @@ public class PlannerListDto
         IsArchived = source.IsArchived;
         OpenCount = openCount;
         TotalCount = totalCount;
+        UnboughtTotals = source.Kind == ListKind.Wishlist ? unboughtTotals ?? Array.Empty<CurrencyAmountDto>() : null;
     }
 
     /// <summary>
@@ -59,4 +62,17 @@ public class PlannerListDto
     /// Gets the total number of items in the list.
     /// </summary>
     public int TotalCount { get; init; }
+
+    /// <summary>
+    /// Gets, for a wishlist, the sum of prices of its unchecked items per currency, ordered by currency.
+    /// <c>null</c> for other kinds.
+    /// </summary>
+    public IReadOnlyList<CurrencyAmountDto>? UnboughtTotals { get; init; }
 }
+
+/// <summary>
+/// An amount in one currency.
+/// </summary>
+/// <param name="Currency">The ISO 4217 currency code.</param>
+/// <param name="Amount">The amount.</param>
+public record CurrencyAmountDto(string Currency, decimal Amount);

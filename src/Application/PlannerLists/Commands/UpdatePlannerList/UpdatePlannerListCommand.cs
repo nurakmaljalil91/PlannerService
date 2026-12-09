@@ -92,8 +92,9 @@ public class UpdatePlannerListCommandHandler : IRequestHandler<UpdatePlannerList
 
         var counts = await ListCounts.ForListsAsync(_context, new[] { entity.Id }, cancellationToken);
         var (open, total) = counts.GetValueOrDefault(entity.Id);
+        var totals = await ListCounts.UnboughtTotalsAsync(_context, new[] { entity.Id }, cancellationToken);
 
-        return BaseResponse<PlannerListDto>.Ok(new PlannerListDto(entity, open, total), "List updated.");
+        return BaseResponse<PlannerListDto>.Ok(new PlannerListDto(entity, open, total, totals.GetValueOrDefault(entity.Id)), "List updated.");
     }
 }
 

@@ -3,6 +3,7 @@ using Application.Common.Interfaces;
 using Application.Common.Security;
 using Application.PlannerLists.Dtos;
 using Domain.Common;
+using Domain.Enums;
 using Mediator;
 
 namespace Application.PlannerLists.Queries.GetPlannerListById;
@@ -48,7 +49,10 @@ public class GetPlannerListByIdQueryHandler : IRequestHandler<GetPlannerListById
         var entity = await _context.GetOwnedListAsync(request.Id, _user.UserId, cancellationToken);
         var counts = await ListCounts.ForListsAsync(_context, new[] { entity.Id }, cancellationToken);
         var (open, total) = counts.GetValueOrDefault(entity.Id);
+        var totals = entity.Kind == ListKind.Wishlist
+            ? await ListCounts.UnboughtTotalsAsync(_context, new[] { entity.Id }, cancellationToken)
+            : new Dictionary<long, IReadOnlyList<CurrencyAmountDto>>();
 
-        return BaseResponse<PlannerListDto>.Ok(new PlannerListDto(entity, open, total));
+        return BaseResponse<PlannerListDto>.Ok(new PlannerListDto(entity, open, total, totals.GetValueOrDefault(entity.Id)));
     }
 }

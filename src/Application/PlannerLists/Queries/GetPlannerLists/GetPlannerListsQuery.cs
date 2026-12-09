@@ -3,6 +3,7 @@ using Application.Common.Interfaces;
 using Application.Common.Security;
 using Application.PlannerLists.Dtos;
 using Domain.Common;
+using Domain.Enums;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
 
@@ -59,12 +60,16 @@ public class GetPlannerListsQueryHandler : IRequestHandler<GetPlannerListsQuery,
             .ToListAsync(cancellationToken);
 
         var counts = await ListCounts.ForListsAsync(_context, lists.Select(l => l.Id).ToList(), cancellationToken);
+        var totals = await ListCounts.UnboughtTotalsAsync(
+            _context,
+            lists.Where(l => l.Kind == ListKind.Wishlist).Select(l => l.Id).ToList(),
+            cancellationToken);
 
         IReadOnlyList<PlannerListDto> result = lists
             .Select(l =>
             {
                 var (open, total) = counts.GetValueOrDefault(l.Id);
-                return new PlannerListDto(l, open, total);
+                return new PlannerListDto(l, open, total, totals.GetValueOrDefault(l.Id));
             })
             .ToList();
 

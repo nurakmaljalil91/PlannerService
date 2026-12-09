@@ -3,7 +3,12 @@ using Application.Common.Interfaces;
 using Application.Common.Security;
 using Application.PlannerListItems.Dtos;
 using Domain.Common;
+using Domain.Enums;
+using FluentValidation;
+using FluentValidation.Results;
 using Mediator;
+using Microsoft.EntityFrameworkCore;
+using ValidationException = Application.Common.Exceptions.ValidationException;
 
 namespace Application.PlannerListItems.Commands.SetPlannerListItemChecked;
 
@@ -22,6 +27,45 @@ public class SetPlannerListItemCheckedCommand : IRequest<BaseResponse<PlannerLis
     /// Gets or sets a value indicating whether the item should be checked.
     /// </summary>
     public bool IsChecked { get; set; }
+
+    /// <summary>
+    /// Gets or sets an optional note recorded when a bucket list item is checked. Only accepted on bucket items.
+    /// </summary>
+    public string? DoneNote { get; set; }
+}
+
+/// <summary>
+/// The optional body of a check request.
+/// </summary>
+public class CheckPlannerListItemBody
+{
+    /// <summary>
+    /// Gets or sets an optional note recorded when a bucket list item is done.
+    /// </summary>
+    public string? DoneNote { get; set; }
+}
+
+/// <summary>
+/// Validates <see cref="SetPlannerListItemCheckedCommand"/>.
+/// </summary>
+public class SetPlannerListItemCheckedCommandValidator : AbstractValidator<SetPlannerListItemCheckedCommand>
+{
+    /// <summary>
+    /// The longest accepted done note.
+    /// </summary>
+    public const int DoneNoteMaxLength = 1000;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SetPlannerListItemCheckedCommandValidator"/> class.
+    /// </summary>
+    public SetPlannerListItemCheckedCommandValidator()
+    {
+        RuleFor(x => x.DoneNote)
+            .MaximumLength(DoneNoteMaxLength).WithMessage($"DoneNote must not exceed {DoneNoteMaxLength} characters.");
+
+        RuleFor(x => x.DoneNote)
+            .Empty().When(x => !x.IsChecked).WithMessage("DoneNote is only accepted when checking an item.");
+    }
 }
 
 /// <summary>
@@ -56,9 +100,24 @@ public class SetPlannerListItemCheckedCommandHandler : IRequestHandler<SetPlanne
     {
         var entity = await _context.GetOwnedItemAsync(request.Id, _user.UserId, cancellationToken);
 
+        if (!string.IsNullOrWhiteSpace(request.DoneNote))
+        {
+            var kind = await _context.PlannerLists
+                .Where(l => l.Id == entity.ListId)
+                .Select(l => l.Kind)
+                .FirstAsync(cancellationToken);
+            if (kind != ListKind.Bucket)
+            {
+                throw new ValidationException(new[]
+                {
+                    new ValidationFailure(nameof(request.DoneNote), "DoneNote is only accepted on bucket items.")
+                });
+            }
+        }
+
         if (request.IsChecked)
         {
-            entity.Check(_dateTime.UtcNow);
+            entity.Check(_dateTime.UtcNow, request.DoneNote);
         }
         else
         {
@@ -68,7 +127,7 @@ public class SetPlannerListItemCheckedCommandHandler : IRequestHandler<SetPlanne
         await _context.SaveChangesAsync(cancellationToken);
 
         return BaseResponse<PlannerListItemDto>.Ok(
-            new PlannerListItemDto(entity),
+            await ListItemDtos.ForItemAsync(_context, entity, cancellationToken),
             request.IsChecked ? "List item checked." : "List item unchecked.");
     }
 }

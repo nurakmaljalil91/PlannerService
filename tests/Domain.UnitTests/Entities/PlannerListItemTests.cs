@@ -74,4 +74,35 @@ public class PlannerListItemTests
         item.Check(Monday.AddDays(7));
         Assert.Equal(Monday.AddDays(7), item.CheckedAt);
     }
+
+    /// <summary>
+    /// Verifies that a done note is recorded on check and cleared on uncheck.
+    /// </summary>
+    [Fact]
+    public void Check_WithDoneNote_RecordsIt_AndUncheckClearsIt()
+    {
+        var item = new PlannerListItem { Text = "Learn to swim" };
+
+        item.Check(Monday, "  Finished the 10-week course ");
+
+        Assert.Equal("Finished the 10-week course", item.DoneNote);
+
+        item.Uncheck();
+
+        Assert.Null(item.DoneNote);
+        Assert.Null(item.CheckedAt);
+    }
+
+    /// <summary>
+    /// Verifies that a blank done note is stored as null.
+    /// </summary>
+    [Fact]
+    public void Check_WithBlankDoneNote_StoresNull()
+    {
+        var item = new PlannerListItem();
+
+        item.Check(Monday, "   ");
+
+        Assert.Null(item.DoneNote);
+    }
 }

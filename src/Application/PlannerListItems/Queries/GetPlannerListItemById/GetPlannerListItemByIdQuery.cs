@@ -46,6 +46,6 @@ public class GetPlannerListItemByIdQueryHandler : IRequestHandler<GetPlannerList
     public async Task<BaseResponse<PlannerListItemDto>> Handle(GetPlannerListItemByIdQuery request, CancellationToken cancellationToken)
     {
         var entity = await _context.GetOwnedItemAsync(request.Id, _user.UserId, cancellationToken);
-        return BaseResponse<PlannerListItemDto>.Ok(new PlannerListItemDto(entity));
+        return BaseResponse<PlannerListItemDto>.Ok(await ListItemDtos.ForItemAsync(_context, entity, cancellationToken));
     }
 }

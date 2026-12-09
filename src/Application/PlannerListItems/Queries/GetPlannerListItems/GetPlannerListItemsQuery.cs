@@ -54,7 +54,7 @@ public class GetPlannerListItemsQueryHandler : IRequestHandler<GetPlannerListIte
             .Where(i => i.ListId == list.Id)
             .ToListAsync(cancellationToken);
 
-        IReadOnlyList<PlannerListItemDto> ordered = items
+        var ordered = items
             .Where(i => !i.IsChecked)
             .OrderBy(i => i.SortOrder)
             .ThenBy(i => i.Id)
@@ -62,9 +62,8 @@ public class GetPlannerListItemsQueryHandler : IRequestHandler<GetPlannerListIte
                 .Where(i => i.IsChecked)
                 .OrderByDescending(i => i.CheckedAt)
                 .ThenBy(i => i.Id))
-            .Select(i => new PlannerListItemDto(i))
             .ToList();
 
-        return BaseResponse<IReadOnlyList<PlannerListItemDto>>.Ok(ordered);
+        return BaseResponse<IReadOnlyList<PlannerListItemDto>>.Ok(await ListItemDtos.ForItemsAsync(_context, ordered, cancellationToken));
     }
 }

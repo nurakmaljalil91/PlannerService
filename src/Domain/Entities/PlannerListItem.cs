@@ -38,6 +38,46 @@ public class PlannerListItem : BaseAuditableEntity
     public string? Unit { get; set; }
 
     /// <summary>
+    /// Gets or sets the price of a wishlist item.
+    /// </summary>
+    public decimal? Price { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ISO 4217 currency of <see cref="Price"/>.
+    /// </summary>
+    public string? Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets a link to a wishlist item, such as a product page.
+    /// </summary>
+    public string? Url { get; set; }
+
+    /// <summary>
+    /// Gets or sets how much a wishlist item is wanted.
+    /// </summary>
+    public ListItemPriority? Priority { get; set; }
+
+    /// <summary>
+    /// Gets or sets the category of a bucket list item.
+    /// </summary>
+    public BucketCategory? Category { get; set; }
+
+    /// <summary>
+    /// Gets or sets the date a bucket list item is aimed at.
+    /// </summary>
+    public DateOnly? TargetDate { get; set; }
+
+    /// <summary>
+    /// Gets the note recorded when a bucket list item was done.
+    /// </summary>
+    public string? DoneNote { get; private set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the Planner event a bucket list item is scheduled as.
+    /// </summary>
+    public long? EventId { get; set; }
+
+    /// <summary>
     /// Gets a value indicating whether the item is checked.
     /// </summary>
     public bool IsChecked { get; private set; }
@@ -56,7 +96,8 @@ public class PlannerListItem : BaseAuditableEntity
     /// Checks the item. Checking an already checked item keeps its original checked time.
     /// </summary>
     /// <param name="utcNow">The current UTC time.</param>
-    public void Check(DateTime utcNow)
+    /// <param name="doneNote">An optional note recorded with the check, used by bucket list items.</param>
+    public void Check(DateTime utcNow, string? doneNote = null)
     {
         if (IsChecked)
         {
@@ -65,14 +106,16 @@ public class PlannerListItem : BaseAuditableEntity
 
         IsChecked = true;
         CheckedAt = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
+        DoneNote = string.IsNullOrWhiteSpace(doneNote) ? null : doneNote.Trim();
     }
 
     /// <summary>
-    /// Unchecks the item and clears its checked time, so the same item can be reused.
+    /// Unchecks the item and clears its checked time and done note, so the same item can be reused.
     /// </summary>
     public void Uncheck()
     {
         IsChecked = false;
         CheckedAt = null;
+        DoneNote = null;
     }
 }

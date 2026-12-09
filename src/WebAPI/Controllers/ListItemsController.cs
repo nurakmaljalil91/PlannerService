@@ -1,4 +1,6 @@
+#nullable enable
 using Application.PlannerListItems.Commands.DeletePlannerListItem;
+using Application.PlannerListItems.Commands.ScheduleListItem;
 using Application.PlannerListItems.Commands.SetPlannerListItemChecked;
 using Application.PlannerListItems.Commands.UpdatePlannerListItem;
 using Application.PlannerListItems.Dtos;
@@ -7,6 +9,7 @@ using Domain.Common;
 using Mediator;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace WebAPI.Controllers;
 
@@ -52,22 +55,40 @@ public class ListItemsController : ControllerBase
     }
 
     /// <summary>
-    /// Checks an item. Checking an already checked item keeps its original checked time.
+    /// Checks an item. Checking an already checked item keeps its original checked time and note.
+    /// Bucket list items accept an optional done note in the body.
     /// </summary>
     /// <param name="id">The item identifier.</param>
+    /// <param name="body">The optional body with a done note.</param>
     /// <returns>The updated item.</returns>
     [HttpPost("{id:long}/check")]
-    public async Task<ActionResult<BaseResponse<PlannerListItemDto>>> CheckItem(long id)
-        => Ok(await _mediator.Send(new SetPlannerListItemCheckedCommand { Id = id, IsChecked = true }));
+    public async Task<ActionResult<BaseResponse<PlannerListItemDto>>> CheckItem(
+        long id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CheckPlannerListItemBody? body)
+        => Ok(await _mediator.Send(new SetPlannerListItemCheckedCommand { Id = id, IsChecked = true, DoneNote = body?.DoneNote }));
 
     /// <summary>
-    /// Unchecks an item so it can be reused, clearing its checked time.
+    /// Unchecks an item so it can be reused, clearing its checked time and done note.
     /// </summary>
     /// <param name="id">The item identifier.</param>
     /// <returns>The updated item.</returns>
     [HttpPost("{id:long}/uncheck")]
     public async Task<ActionResult<BaseResponse<PlannerListItemDto>>> UncheckItem(long id)
         => Ok(await _mediator.Send(new SetPlannerListItemCheckedCommand { Id = id, IsChecked = false }));
+
+    /// <summary>
+    /// Schedules an open bucket list item as a new event in a calendar the user owns, and links the item to it.
+    /// Scheduling again creates another event and leaves the previous one unchanged.
+    /// </summary>
+    /// <param name="id">The item identifier.</param>
+    /// <param name="command">The calendar and times of the event.</param>
+    /// <returns>The item with its scheduled event.</returns>
+    [HttpPost("{id:long}/schedule")]
+    public async Task<ActionResult<BaseResponse<PlannerListItemDto>>> ScheduleItem(long id, [FromBody] ScheduleListItemCommand command)
+    {
+        command.Id = id;
+        return Ok(await _mediator.Send(command));
+    }
 
     /// <summary>
     /// Deletes an item.

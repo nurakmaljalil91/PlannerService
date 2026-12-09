@@ -1,6 +1,7 @@
 #nullable enable
 using Application.PlannerListItems.Commands.AddPlannerListItem;
 using Application.PlannerListItems.Commands.DeletePlannerListItem;
+using Application.PlannerListItems.Commands.ScheduleListItem;
 using Application.PlannerListItems.Commands.SetPlannerListItemChecked;
 using Application.PlannerListItems.Commands.UpdatePlannerListItem;
 using Application.PlannerListItems.Dtos;
@@ -71,7 +72,7 @@ public sealed class ListsControllerTests
     }
 
     /// <summary>
-    /// Verifies the item controller maps check and uncheck to the checked command and copies ids.
+    /// Verifies the item controller maps check (with its optional done note), uncheck and schedule, and copies ids.
     /// </summary>
     [Fact]
     public async Task ItemRoutes_MapCheckUncheckAndIds()
@@ -79,13 +80,22 @@ public sealed class ListsControllerTests
         var mediator = new TestMediator(_ => Task.FromResult<object>(ItemResponse));
         var controller = new ListItemsController(mediator);
 
-        await controller.CheckItem(9);
+        await controller.CheckItem(9, null);
         var check = Assert.IsType<SetPlannerListItemCheckedCommand>(mediator.LastRequest);
         Assert.Equal(9, check.Id);
         Assert.True(check.IsChecked);
+        Assert.Null(check.DoneNote);
+
+        await controller.CheckItem(9, new CheckPlannerListItemBody { DoneNote = "Loved it" });
+        Assert.Equal("Loved it", Assert.IsType<SetPlannerListItemCheckedCommand>(mediator.LastRequest).DoneNote);
 
         await controller.UncheckItem(9);
         Assert.False(Assert.IsType<SetPlannerListItemCheckedCommand>(mediator.LastRequest).IsChecked);
+
+        await controller.ScheduleItem(9, new ScheduleListItemCommand { CalendarId = 3 });
+        var schedule = Assert.IsType<ScheduleListItemCommand>(mediator.LastRequest);
+        Assert.Equal(9, schedule.Id);
+        Assert.Equal(3, schedule.CalendarId);
 
         await controller.UpdateItem(9, new UpdatePlannerListItemCommand { Text = "Eggs" });
         Assert.Equal(9, Assert.IsType<UpdatePlannerListItemCommand>(mediator.LastRequest).Id);

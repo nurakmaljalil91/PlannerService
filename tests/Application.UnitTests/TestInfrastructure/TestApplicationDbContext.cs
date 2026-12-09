@@ -108,6 +108,10 @@ public sealed class TestApplicationDbContext : DbContext, IApplicationDbContext
         modelBuilder.Entity<PlannerListItem>(builder =>
         {
             builder.HasKey(x => x.Id);
+            builder.HasOne<Event>()
+                .WithMany()
+                .HasForeignKey(x => x.EventId)
+                .OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<CalendarSubscription>(builder =>

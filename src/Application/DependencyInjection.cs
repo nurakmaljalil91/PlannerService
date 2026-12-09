@@ -25,6 +25,7 @@ using Application.Events.Queries.GetEventById;
 using Application.Events.Queries.GetEvents;
 using Application.PlannerListItems.Commands.AddPlannerListItem;
 using Application.PlannerListItems.Commands.DeletePlannerListItem;
+using Application.PlannerListItems.Commands.ScheduleListItem;
 using Application.PlannerListItems.Commands.SetPlannerListItemChecked;
 using Application.PlannerListItems.Commands.UpdatePlannerListItem;
 using Application.PlannerListItems.Dtos;
@@ -125,6 +126,7 @@ public static class DependencyInjection
         services.AddScoped<IRequestHandler<UpdatePlannerListItemCommand, BaseResponse<PlannerListItemDto>>, UpdatePlannerListItemCommandHandler>();
         services.AddScoped<IRequestHandler<SetPlannerListItemCheckedCommand, BaseResponse<PlannerListItemDto>>, SetPlannerListItemCheckedCommandHandler>();
         services.AddScoped<IRequestHandler<DeletePlannerListItemCommand, BaseResponse<string>>, DeletePlannerListItemCommandHandler>();
+        services.AddScoped<IRequestHandler<ScheduleListItemCommand, BaseResponse<PlannerListItemDto>>, ScheduleListItemCommandHandler>();
 
         return services;
     }

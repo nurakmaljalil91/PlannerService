@@ -200,15 +200,24 @@ public class PlannerListItemHandlerTests
         Assert.False(new AddPlannerListItemCommandValidator()
             .Validate(new AddPlannerListItemCommand { ListId = 1, Text = new string('x', 501) }).IsValid);
     }
+}
 
-    private sealed class FixedClock : IDateTime
-    {
-        public FixedClock(DateTime utcNow) => UtcNow = utcNow;
+/// <summary>
+/// A settable clock for list tests.
+/// </summary>
+internal sealed class FixedClock : IDateTime
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="FixedClock"/> class.
+    /// </summary>
+    public FixedClock(DateTime utcNow) => UtcNow = utcNow;
 
-        public DateTime UtcNow { get; set; }
+    /// <inheritdoc />
+    public DateTime UtcNow { get; set; }
 
-        public DateTime Now => UtcNow;
+    /// <inheritdoc />
+    public DateTime Now => UtcNow;
 
-        public DateTimeOffset NowOffset => new(UtcNow);
-    }
+    /// <inheritdoc />
+    public DateTimeOffset NowOffset => new(UtcNow);
 }

@@ -25,6 +25,32 @@ public class PlannerListItemConfiguration : IEntityTypeConfiguration<PlannerList
         builder.Property(i => i.Unit)
             .HasMaxLength(20);
 
+        builder.Property(i => i.Price)
+            .HasPrecision(18, 2);
+
+        builder.Property(i => i.Currency)
+            .HasMaxLength(3)
+            .IsFixedLength();
+
+        builder.Property(i => i.Url)
+            .HasMaxLength(2048);
+
+        builder.Property(i => i.Priority)
+            .HasConversion<string>()
+            .HasMaxLength(10);
+
+        builder.Property(i => i.Category)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        builder.Property(i => i.DoneNote)
+            .HasMaxLength(1000);
+
+        builder.HasOne<Event>()
+            .WithMany()
+            .HasForeignKey(i => i.EventId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         builder.HasIndex(i => new { i.ListId, i.IsChecked, i.SortOrder });
     }
 }
