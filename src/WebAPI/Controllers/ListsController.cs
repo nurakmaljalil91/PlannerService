@@ -1,8 +1,10 @@
 using Application.PlannerListItems.Commands.AddPlannerListItem;
 using Application.PlannerListItems.Dtos;
 using Application.PlannerListItems.Queries.GetPlannerListItems;
+using Application.PlannerLists.Commands.ClearDoneItems;
 using Application.PlannerLists.Commands.CreatePlannerList;
 using Application.PlannerLists.Commands.DeletePlannerList;
+using Application.PlannerLists.Commands.StartNewTrip;
 using Application.PlannerLists.Commands.UpdatePlannerList;
 using Application.PlannerLists.Dtos;
 using Application.PlannerLists.Queries.GetPlannerListById;
@@ -95,16 +97,40 @@ public class ListsController : ControllerBase
         => Ok(await _mediator.Send(new GetPlannerListItemsQuery { ListId = id }));
 
     /// <summary>
-    /// Adds an unchecked item at the end of a list.
+    /// Adds an unchecked item at the end of a list. On a grocery list, text matching a checked item
+    /// reuses that item instead: the response is 200 OK with <c>reused</c> set, rather than 201 Created.
     /// </summary>
     /// <param name="id">The list identifier.</param>
     /// <param name="command">The item details.</param>
-    /// <returns>The created item.</returns>
+    /// <returns>The created or reused item.</returns>
     [HttpPost("{id:long}/Items")]
     public async Task<ActionResult<BaseResponse<PlannerListItemDto>>> AddItem(long id, [FromBody] AddPlannerListItemCommand command)
     {
         command.ListId = id;
         var result = await _mediator.Send(command);
+        if (result.Data is { Reused: true })
+        {
+            return Ok(result);
+        }
+
         return CreatedAtAction(nameof(GetItems), new { id }, result);
     }
+
+    /// <summary>
+    /// Starts a new trip on a grocery list: every checked staple is unchecked.
+    /// </summary>
+    /// <param name="id">The grocery list identifier.</param>
+    /// <returns>How many items were unchecked.</returns>
+    [HttpPost("{id:long}/NewTrip")]
+    public async Task<ActionResult<BaseResponse<int>>> StartNewTrip(long id)
+        => Ok(await _mediator.Send(new StartNewTripCommand { Id = id }));
+
+    /// <summary>
+    /// Clears done items on a grocery list: every checked item that is not a staple is deleted.
+    /// </summary>
+    /// <param name="id">The grocery list identifier.</param>
+    /// <returns>How many items were deleted.</returns>
+    [HttpPost("{id:long}/ClearDone")]
+    public async Task<ActionResult<BaseResponse<int>>> ClearDone(long id)
+        => Ok(await _mediator.Send(new ClearDoneItemsCommand { Id = id }));
 }

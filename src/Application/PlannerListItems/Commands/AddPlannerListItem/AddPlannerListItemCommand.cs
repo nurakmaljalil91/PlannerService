@@ -4,6 +4,7 @@ using Application.Common.Security;
 using Application.PlannerListItems.Dtos;
 using Domain.Common;
 using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using Mediator;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.PlannerListItems.Commands.AddPlannerListItem;
 
 /// <summary>
-/// Command to add an unchecked item at the end of one of the caller's lists.
+/// Command to add an unchecked item at the end of one of the caller's lists. On a grocery list, text
+/// matching a checked item (trimmed, case-insensitive) reuses that item instead of adding a duplicate.
 /// </summary>
 public class AddPlannerListItemCommand : IRequest<BaseResponse<PlannerListItemDto>>, IListItemKindFields
 {
@@ -57,6 +59,12 @@ public class AddPlannerListItemCommand : IRequest<BaseResponse<PlannerListItemDt
 
     /// <inheritdoc />
     public DateOnly? TargetDate { get; set; }
+
+    /// <inheritdoc />
+    public string? Aisle { get; set; }
+
+    /// <inheritdoc />
+    public bool? IsStaple { get; set; }
 }
 
 /// <summary>
@@ -79,11 +87,13 @@ public class AddPlannerListItemCommandHandler : IRequestHandler<AddPlannerListIt
     }
 
     /// <summary>
-    /// Adds the item after the list's existing items.
+    /// Adds the item after the list's existing items, or on a grocery list reuses a checked item with
+    /// the same text: it is unchecked, moved after the existing items and given any quantity, unit,
+    /// aisle or staple flag that was sent.
     /// </summary>
     /// <param name="request">The command.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
-    /// <returns>The created item.</returns>
+    /// <returns>The created or reused item; <see cref="PlannerListItemDto.Reused"/> tells which.</returns>
     public async Task<BaseResponse<PlannerListItemDto>> Handle(AddPlannerListItemCommand request, CancellationToken cancellationToken)
     {
         var list = await _context.GetOwnedListAsync(request.ListId, _user.UserId, cancellationToken);
@@ -94,6 +104,20 @@ public class AddPlannerListItemCommandHandler : IRequestHandler<AddPlannerListIt
             .Select(i => (int?)i.SortOrder)
             .MaxAsync(cancellationToken);
 
+        var nextSort = (maxSort ?? -1) + 1;
+
+        if (list.Kind == ListKind.Grocery)
+        {
+            var reused = await ReuseCheckedItemAsync(list.Id, request, nextSort, cancellationToken);
+            if (reused is not null)
+            {
+                var dto = await ListItemDtos.ForItemAsync(_context, reused, cancellationToken);
+                return BaseResponse<PlannerListItemDto>.Ok(
+                    new PlannerListItemDto(reused, dto.ScheduledEvent) { Reused = true },
+                    $"Reused item with id {reused.Id}");
+            }
+        }
+
         var entity = new PlannerListItem
         {
             ListId = list.Id,
@@ -101,7 +125,7 @@ public class AddPlannerListItemCommandHandler : IRequestHandler<AddPlannerListIt
             Note = ListItemRules.TrimToNull(request.Note),
             Quantity = request.Quantity,
             Unit = ListItemRules.TrimToNull(request.Unit),
-            SortOrder = (maxSort ?? -1) + 1
+            SortOrder = nextSort
         };
         ListItemKindFields.ApplyTo(entity, list.Kind, request);
 
@@ -109,6 +133,45 @@ public class AddPlannerListItemCommandHandler : IRequestHandler<AddPlannerListIt
         await _context.SaveChangesAsync(cancellationToken);
 
         return BaseResponse<PlannerListItemDto>.Ok(await ListItemDtos.ForItemAsync(_context, entity, cancellationToken), $"Added item with id {entity.Id}");
+    }
+
+    private async Task<PlannerListItem?> ReuseCheckedItemAsync(
+        long listId, AddPlannerListItemCommand request, int nextSort, CancellationToken cancellationToken)
+    {
+        var text = request.Text!.Trim().ToLower();
+        var match = await _context.PlannerListItems
+            .Where(i => i.ListId == listId && i.IsChecked && i.Text.Trim().ToLower() == text)
+            .OrderByDescending(i => i.CheckedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (match is null)
+        {
+            return null;
+        }
+
+        match.Uncheck();
+        match.SortOrder = nextSort;
+        if (request.Quantity is not null)
+        {
+            match.Quantity = request.Quantity;
+        }
+
+        if (ListItemRules.TrimToNull(request.Unit) is { } unit)
+        {
+            match.Unit = unit;
+        }
+
+        if (ListItemNames.Parse<GroceryAisle>(request.Aisle) is { } aisle)
+        {
+            match.Aisle = aisle;
+        }
+
+        if (request.IsStaple is { } isStaple)
+        {
+            match.IsStaple = isStaple;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        return match;
     }
 }
 

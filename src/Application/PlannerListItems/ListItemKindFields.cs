@@ -9,7 +9,7 @@ namespace Application.PlannerListItems;
 
 /// <summary>
 /// The optional item fields that only some list kinds accept: price, currency, url and priority
-/// for wishlists, and category and target date for bucket lists.
+/// for wishlists, category and target date for bucket lists, and aisle and staple for grocery lists.
 /// </summary>
 public interface IListItemKindFields
 {
@@ -42,6 +42,16 @@ public interface IListItemKindFields
     /// Gets the target date of a bucket list item.
     /// </summary>
     DateOnly? TargetDate { get; }
+
+    /// <summary>
+    /// Gets the aisle name of a grocery item, such as <c>dairy_eggs</c>.
+    /// </summary>
+    string? Aisle { get; }
+
+    /// <summary>
+    /// Gets whether a grocery item is a staple; <c>null</c> means not a staple.
+    /// </summary>
+    bool? IsStaple { get; }
 }
 
 /// <summary>
@@ -85,6 +95,10 @@ public class ListItemKindFieldsValidator<T> : AbstractValidator<T>
         RuleFor(x => x.Category)
             .Must(ListItemNames.IsValidOrBlank<BucketCategory>)
             .WithMessage($"Category must be one of: {string.Join(", ", ListItemNames.Categories)}.");
+
+        RuleFor(x => x.Aisle)
+            .Must(ListItemNames.IsValidOrBlank<GroceryAisle>)
+            .WithMessage($"Aisle must be one of: {string.Join(", ", ListItemNames.Aisles)}.");
     }
 }
 
@@ -104,7 +118,8 @@ public static class ListItemKindFields
            && !string.IsNullOrEmpty(uri.Host);
 
     /// <summary>
-    /// Rejects wishlist fields on items outside wishlists and bucket fields on items outside bucket lists.
+    /// Rejects wishlist fields on items outside wishlists, bucket fields on items outside bucket lists,
+    /// and an aisle or a staple flag of <c>true</c> on items outside grocery lists.
     /// </summary>
     /// <param name="kind">The kind of the item's list.</param>
     /// <param name="fields">The submitted fields.</param>
@@ -127,6 +142,12 @@ public static class ListItemKindFields
             AddIfSet(failures, nameof(fields.TargetDate), fields.TargetDate is not null, "bucket");
         }
 
+        if (kind != ListKind.Grocery)
+        {
+            AddIfSet(failures, nameof(fields.Aisle), !string.IsNullOrWhiteSpace(fields.Aisle), "grocery");
+            AddIfSet(failures, nameof(fields.IsStaple), fields.IsStaple == true, "grocery");
+        }
+
         if (failures.Count > 0)
         {
             throw new ValidationException(failures);
@@ -135,7 +156,7 @@ public static class ListItemKindFields
 
     /// <summary>
     /// Copies the kind-specific fields onto an item, replacing what it had. Wishlist items without a
-    /// priority get <see cref="ListItemPriority.Medium"/>.
+    /// priority get <see cref="ListItemPriority.Medium"/>, and items without a staple flag are not staples.
     /// </summary>
     /// <param name="item">The item to change.</param>
     /// <param name="kind">The kind of the item's list.</param>
@@ -150,6 +171,8 @@ public static class ListItemKindFields
             : null;
         item.Category = ListItemNames.Parse<BucketCategory>(fields.Category);
         item.TargetDate = fields.TargetDate;
+        item.Aisle = ListItemNames.Parse<GroceryAisle>(fields.Aisle);
+        item.IsStaple = fields.IsStaple ?? false;
     }
 
     private static void AddIfSet(List<ValidationFailure> failures, string field, bool isSet, string kind)

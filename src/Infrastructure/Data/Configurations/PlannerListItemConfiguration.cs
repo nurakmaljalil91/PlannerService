@@ -43,6 +43,10 @@ public class PlannerListItemConfiguration : IEntityTypeConfiguration<PlannerList
             .HasConversion<string>()
             .HasMaxLength(20);
 
+        builder.Property(i => i.Aisle)
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
         builder.Property(i => i.DoneNote)
             .HasMaxLength(1000);
 

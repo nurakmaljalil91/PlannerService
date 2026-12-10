@@ -301,6 +301,11 @@ namespace Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<string>("Aisle")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("aisle");
+
                     b.Property<string>("Category")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
@@ -336,6 +341,10 @@ namespace Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsChecked")
                         .HasColumnType("boolean")
                         .HasColumnName("is_checked");
+
+                    b.Property<bool>("IsStaple")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_staple");
 
                     b.Property<long>("ListId")
                         .HasColumnType("bigint")

@@ -31,8 +31,10 @@ using Application.PlannerListItems.Commands.UpdatePlannerListItem;
 using Application.PlannerListItems.Dtos;
 using Application.PlannerListItems.Queries.GetPlannerListItemById;
 using Application.PlannerListItems.Queries.GetPlannerListItems;
+using Application.PlannerLists.Commands.ClearDoneItems;
 using Application.PlannerLists.Commands.CreatePlannerList;
 using Application.PlannerLists.Commands.DeletePlannerList;
+using Application.PlannerLists.Commands.StartNewTrip;
 using Application.PlannerLists.Commands.UpdatePlannerList;
 using Application.PlannerLists.Dtos;
 using Application.PlannerLists.Queries.GetPlannerListById;
@@ -118,6 +120,8 @@ public static class DependencyInjection
         services.AddScoped<IRequestHandler<CreatePlannerListCommand, BaseResponse<PlannerListDto>>, CreatePlannerListCommandHandler>();
         services.AddScoped<IRequestHandler<UpdatePlannerListCommand, BaseResponse<PlannerListDto>>, UpdatePlannerListCommandHandler>();
         services.AddScoped<IRequestHandler<DeletePlannerListCommand, BaseResponse<string>>, DeletePlannerListCommandHandler>();
+        services.AddScoped<IRequestHandler<StartNewTripCommand, BaseResponse<int>>, StartNewTripCommandHandler>();
+        services.AddScoped<IRequestHandler<ClearDoneItemsCommand, BaseResponse<int>>, ClearDoneItemsCommandHandler>();
 
         // List item handlers
         services.AddScoped<IRequestHandler<GetPlannerListItemsQuery, BaseResponse<IReadOnlyList<PlannerListItemDto>>>, GetPlannerListItemsQueryHandler>();

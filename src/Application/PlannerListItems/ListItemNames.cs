@@ -4,7 +4,8 @@ using Domain.Enums;
 namespace Application.PlannerListItems;
 
 /// <summary>
-/// Converts wishlist priorities and bucket categories to and from their lowercase API names.
+/// Converts wishlist priorities, bucket categories and grocery aisles to and from their lowercase
+/// snake_case API names (for example <c>dairy_eggs</c>).
 /// </summary>
 public static class ListItemNames
 {
@@ -19,14 +20,34 @@ public static class ListItemNames
     public static readonly IReadOnlyList<string> Categories = Enum.GetValues<BucketCategory>().Select(ToName).ToList();
 
     /// <summary>
-    /// Returns the lowercase API name of a value.
+    /// The accepted aisle names in store-walk order: <c>produce</c>, <c>bakery</c>, <c>meat_fish</c>,
+    /// <c>dairy_eggs</c>, <c>frozen</c>, <c>pantry</c>, <c>drinks</c>, <c>household</c>, <c>personal_care</c>, <c>other</c>.
+    /// </summary>
+    public static readonly IReadOnlyList<string> Aisles = Enum.GetValues<GroceryAisle>().Select(ToName).ToList();
+
+    /// <summary>
+    /// Returns the lowercase snake_case API name of a value, such as <c>dairy_eggs</c> for <c>DairyEggs</c>.
     /// </summary>
     /// <typeparam name="TEnum">The enum type.</typeparam>
     /// <param name="value">The value.</param>
     /// <returns>The API name.</returns>
     public static string ToName<TEnum>(TEnum value)
         where TEnum : struct, Enum
-        => value.ToString().ToLowerInvariant();
+    {
+        var name = value.ToString();
+        var builder = new System.Text.StringBuilder(name.Length + 4);
+        for (var i = 0; i < name.Length; i++)
+        {
+            if (i > 0 && char.IsUpper(name[i]))
+            {
+                builder.Append('_');
+            }
+
+            builder.Append(char.ToLowerInvariant(name[i]));
+        }
+
+        return builder.ToString();
+    }
 
     /// <summary>
     /// Returns the lowercase API name of an optional value.

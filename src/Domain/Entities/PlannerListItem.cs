@@ -73,6 +73,17 @@ public class PlannerListItem : BaseAuditableEntity
     public string? DoneNote { get; private set; }
 
     /// <summary>
+    /// Gets or sets the aisle a grocery item is found in.
+    /// </summary>
+    public GroceryAisle? Aisle { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a grocery item is a staple, which comes back unchecked
+    /// when a new trip is started.
+    /// </summary>
+    public bool IsStaple { get; set; }
+
+    /// <summary>
     /// Gets or sets the identifier of the Planner event a bucket list item is scheduled as.
     /// </summary>
     public long? EventId { get; set; }

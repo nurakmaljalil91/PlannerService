@@ -31,6 +31,8 @@ public class PlannerListItemDto
         Category = ListItemNames.ToName(source.Category);
         TargetDate = source.TargetDate;
         DoneNote = source.DoneNote;
+        Aisle = ListItemNames.ToName(source.Aisle);
+        IsStaple = source.IsStaple;
         ScheduledEvent = scheduledEvent;
     }
 
@@ -118,4 +120,20 @@ public class PlannerListItemDto
     /// Gets the Planner event a bucket list item is scheduled as; <c>null</c> when not scheduled or the event was deleted.
     /// </summary>
     public ScheduledEventDto? ScheduledEvent { get; init; }
+
+    /// <summary>
+    /// Gets the aisle of a grocery item, such as <c>dairy_eggs</c>; <c>null</c> when not set.
+    /// </summary>
+    public string? Aisle { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a grocery item is a staple.
+    /// </summary>
+    public bool IsStaple { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether adding the item reused a checked item of the same text in a
+    /// grocery list instead of creating a new one. Only set by the add response.
+    /// </summary>
+    public bool Reused { get; init; }
 }

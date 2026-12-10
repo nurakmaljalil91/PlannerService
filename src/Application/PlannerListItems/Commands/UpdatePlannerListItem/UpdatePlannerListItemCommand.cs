@@ -57,6 +57,12 @@ public class UpdatePlannerListItemCommand : IRequest<BaseResponse<PlannerListIte
     /// <inheritdoc />
     public DateOnly? TargetDate { get; set; }
 
+    /// <inheritdoc />
+    public string? Aisle { get; set; }
+
+    /// <inheritdoc />
+    public bool? IsStaple { get; set; }
+
     /// <summary>
     /// Gets or sets a new position; <c>null</c> keeps the current one.
     /// </summary>
