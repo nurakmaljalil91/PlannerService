@@ -1,7 +1,11 @@
 #nullable enable
+using Application.Common.Interfaces;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace IntegrationTests;
 
@@ -31,6 +35,11 @@ public class ApiFactory : WebApplicationFactory<Program>
     public const int JwtExpiryMinutes = 60;
 
     /// <summary>
+    /// Gets the in-memory FileService used instead of the real one.
+    /// </summary>
+    public InMemoryFileService Files { get; } = new();
+
+    /// <summary>
     /// Configures the web host for integration tests.
     /// </summary>
     /// <param name="builder">The web host builder.</param>
@@ -51,6 +60,12 @@ public class ApiFactory : WebApplicationFactory<Program>
             };
 
             config.AddInMemoryCollection(settings);
+        });
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IFileServiceClient>();
+            services.AddSingleton<IFileServiceClient>(Files);
         });
     }
 }

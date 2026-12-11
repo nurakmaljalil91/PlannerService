@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text;
 using Application.Common.Interfaces;
+using Infrastructure.Clients.FileService;
 using Infrastructure.Clients.UserService;
 using Infrastructure.Data;
 using Infrastructure.Data.Interceptors;
@@ -91,6 +92,20 @@ public static class DependencyInjection
         services
             .AddRefitClient<IUserServiceApi>()
             .ConfigureHttpClient(client => client.BaseAddress = new Uri(userServiceBaseUrl!));
+
+        var fileServiceOptions = configuration.GetSection(FileServiceOptions.SectionName).Get<FileServiceOptions>() ?? new FileServiceOptions();
+        Guard.Against.NullOrEmpty(fileServiceOptions.BaseUrl, message: "Services:FileService:BaseUrl is not configured.");
+        Guard.Against.NullOrEmpty(fileServiceOptions.ApiKey, message: "Services:FileService:ApiKey is not configured.");
+
+        services.Configure<FileServiceOptions>(configuration.GetSection(FileServiceOptions.SectionName));
+        services.AddScoped<IFileServiceClient, FileServiceClient>();
+        services
+            .AddRefitClient<IFileServiceApi>()
+            .ConfigureHttpClient(client =>
+            {
+                client.BaseAddress = new Uri(fileServiceOptions.BaseUrl);
+                client.Timeout = TimeSpan.FromSeconds(10);
+            });
 
         return services;
     }

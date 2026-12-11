@@ -35,6 +35,11 @@ public abstract class ApiTestBase
     }
 
     /// <summary>
+    /// Gets the shared API factory.
+    /// </summary>
+    protected ApiFactory Factory => _factory;
+
+    /// <summary>
     /// Adds a calendar owned by <paramref name="owner"/> straight to the database, since creating one
     /// through the API checks the user with UserService.
     /// </summary>

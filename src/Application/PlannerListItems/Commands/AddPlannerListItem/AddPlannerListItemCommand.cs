@@ -65,6 +65,12 @@ public class AddPlannerListItemCommand : IRequest<BaseResponse<PlannerListItemDt
 
     /// <inheritdoc />
     public bool? IsStaple { get; set; }
+
+    /// <summary>
+    /// Gets or sets the FileService identifier of an image the caller uploaded, for wishlist and bucket items;
+    /// <c>null</c> means no image.
+    /// </summary>
+    public long? ImageFileId { get; set; }
 }
 
 /// <summary>
@@ -74,16 +80,19 @@ public class AddPlannerListItemCommandHandler : IRequestHandler<AddPlannerListIt
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly ListItemImages _images;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AddPlannerListItemCommandHandler"/> class.
     /// </summary>
     /// <param name="context">The application database context.</param>
     /// <param name="user">The current authenticated user.</param>
-    public AddPlannerListItemCommandHandler(IApplicationDbContext context, IUser user)
+    /// <param name="images">Attaches item images and deletes image files no longer used.</param>
+    public AddPlannerListItemCommandHandler(IApplicationDbContext context, IUser user, ListItemImages images)
     {
         _context = context;
         _user = user;
+        _images = images;
     }
 
     /// <summary>
@@ -128,6 +137,7 @@ public class AddPlannerListItemCommandHandler : IRequestHandler<AddPlannerListIt
             SortOrder = nextSort
         };
         ListItemKindFields.ApplyTo(entity, list.Kind, request);
+        await _images.SetAsync(entity, request.ImageFileId, cancellationToken);
 
         _context.PlannerListItems.Add(entity);
         await _context.SaveChangesAsync(cancellationToken);

@@ -24,16 +24,19 @@ public class DeletePlannerListItemCommandHandler : IRequestHandler<DeletePlanner
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly ListItemImages _images;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DeletePlannerListItemCommandHandler"/> class.
     /// </summary>
     /// <param name="context">The application database context.</param>
     /// <param name="user">The current authenticated user.</param>
-    public DeletePlannerListItemCommandHandler(IApplicationDbContext context, IUser user)
+    /// <param name="images">Attaches item images and deletes image files no longer used.</param>
+    public DeletePlannerListItemCommandHandler(IApplicationDbContext context, IUser user, ListItemImages images)
     {
         _context = context;
         _user = user;
+        _images = images;
     }
 
     /// <summary>
@@ -48,6 +51,7 @@ public class DeletePlannerListItemCommandHandler : IRequestHandler<DeletePlanner
 
         _context.PlannerListItems.Remove(entity);
         await _context.SaveChangesAsync(cancellationToken);
+        await _images.DeleteUnusedAsync([entity.ImageFileId]);
 
         return BaseResponse<string>.Ok($"List item with id {request.Id} deleted successfully.");
     }

@@ -338,6 +338,15 @@ namespace Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("event_id");
 
+                    b.Property<long?>("ImageFileId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("image_file_id");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("image_url");
+
                     b.Property<bool>("IsChecked")
                         .HasColumnType("boolean")
                         .HasColumnName("is_checked");

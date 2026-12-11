@@ -117,7 +117,7 @@ public class PlannerListHandlerTests
         await ListSeed.ItemAsync(context, list, "Eggs");
         await ListSeed.ItemAsync(context, list, "Milk");
 
-        await new DeletePlannerListCommandHandler(context, new TestUser(Owner))
+        await new DeletePlannerListCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new DeletePlannerListCommand { Id = list.Id }, CancellationToken.None);
 
         Assert.Empty(context.PlannerLists);
@@ -139,7 +139,7 @@ public class PlannerListHandlerTests
         await Assert.ThrowsAsync<NotFoundException>(() =>
             new UpdatePlannerListCommandHandler(context, caller).Handle(new UpdatePlannerListCommand { Id = list.Id, Name = "Mine" }, CancellationToken.None));
         await Assert.ThrowsAsync<NotFoundException>(() =>
-            new DeletePlannerListCommandHandler(context, caller).Handle(new DeletePlannerListCommand { Id = list.Id }, CancellationToken.None));
+            new DeletePlannerListCommandHandler(context, caller, TestImages.None).Handle(new DeletePlannerListCommand { Id = list.Id }, CancellationToken.None));
 
         var stored = Assert.Single(context.PlannerLists);
         Assert.Equal("Private", stored.Name);

@@ -42,7 +42,7 @@ public class GroceryListFieldTests
         var command = new AddPlannerListItemCommand { ListId = list.Id, Text = "Yogurt", Aisle = "dairy_eggs" };
 
         Assert.True(_addValidator.Validate(command).IsValid);
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner)).Handle(command, CancellationToken.None);
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None).Handle(command, CancellationToken.None);
 
         Assert.Equal("dairy_eggs", result.Data!.Aisle);
         Assert.Equal(GroceryAisle.DairyEggs, context.PlannerListItems.Single().Aisle);
@@ -75,7 +75,7 @@ public class GroceryListFieldTests
         item.Aisle = GroceryAisle.Other;
         await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner))
+        var result = await new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new UpdatePlannerListItemCommand { Id = item.Id, Text = "Rice", Aisle = "pantry" }, CancellationToken.None);
 
         Assert.Equal("pantry", result.Data!.Aisle);
@@ -89,11 +89,11 @@ public class GroceryListFieldTests
     {
         await using var context = TestDbContextFactory.Create();
         var list = await ListSeed.ListAsync(context, Owner, "Groceries", ListKind.Grocery);
-        var handler = new AddPlannerListItemCommandHandler(context, new TestUser(Owner));
+        var handler = new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None);
         var milk = await handler.Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "Milk" }, CancellationToken.None);
         var saffron = await handler.Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "Saffron" }, CancellationToken.None);
 
-        var staple = await new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner))
+        var staple = await new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new UpdatePlannerListItemCommand { Id = milk.Data!.Id, Text = "Milk", IsStaple = true }, CancellationToken.None);
 
         Assert.True(staple.Data!.IsStaple);
@@ -118,7 +118,7 @@ public class GroceryListFieldTests
         var command = new AddPlannerListItemCommand { ListId = list.Id, Text = "Item", Aisle = aisle, IsStaple = isStaple };
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() =>
-            new AddPlannerListItemCommandHandler(context, new TestUser(Owner)).Handle(command, CancellationToken.None));
+            new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None).Handle(command, CancellationToken.None));
 
         Assert.Contains(field, ex.Errors.Keys);
         Assert.Empty(context.PlannerListItems);
@@ -133,7 +133,7 @@ public class GroceryListFieldTests
         await using var context = TestDbContextFactory.Create();
         var list = await ListSeed.ListAsync(context, Owner, "Packing");
 
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner))
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "Passport", IsStaple = false }, CancellationToken.None);
 
         Assert.False(result.Data!.IsStaple);
@@ -150,7 +150,7 @@ public class GroceryListFieldTests
         var item = await ListSeed.ItemAsync(context, list, "Desk");
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner))
+            new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
                 .Handle(new UpdatePlannerListItemCommand { Id = item.Id, Text = "Chair", Aisle = "household" }, CancellationToken.None));
 
         Assert.Equal("Desk", context.PlannerListItems.Single().Text);
@@ -164,7 +164,7 @@ public class GroceryListFieldTests
     {
         await using var context = TestDbContextFactory.Create();
         var list = await ListSeed.ListAsync(context, Owner, "Groceries", ListKind.Grocery);
-        await new AddPlannerListItemCommandHandler(context, new TestUser(Owner)).Handle(
+        await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None).Handle(
             new AddPlannerListItemCommand { ListId = list.Id, Text = "Milk", Aisle = "dairy_eggs", IsStaple = true },
             CancellationToken.None);
         var updateList = new UpdatePlannerListCommandHandler(context, new TestUser(Owner));

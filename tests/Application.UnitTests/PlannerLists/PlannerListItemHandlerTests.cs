@@ -29,7 +29,7 @@ public class PlannerListItemHandlerTests
         await using var context = TestDbContextFactory.Create();
         var list = await ListSeed.ListAsync(context, Owner, "Groceries");
         await ListSeed.ItemAsync(context, list, "Milk", sortOrder: 4);
-        var handler = new AddPlannerListItemCommandHandler(context, new TestUser(Owner));
+        var handler = new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None);
 
         var result = await handler.Handle(
             new AddPlannerListItemCommand { ListId = list.Id, Text = " Eggs ", Quantity = 10, Unit = "pcs", Note = "  " },
@@ -97,7 +97,7 @@ public class PlannerListItemHandlerTests
         var list = await ListSeed.ListAsync(context, Owner, "Groceries");
         var item = await ListSeed.ItemAsync(context, list, "Egg", checkedAt: Today);
 
-        var result = await new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner)).Handle(
+        var result = await new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None).Handle(
             new UpdatePlannerListItemCommand { Id = item.Id, Text = "Eggs", Quantity = 10, Unit = "pcs", SortOrder = 7 },
             CancellationToken.None);
 
@@ -134,7 +134,7 @@ public class PlannerListItemHandlerTests
         var list = await ListSeed.ListAsync(context, Owner, "Groceries");
         var item = await ListSeed.ItemAsync(context, list, "Eggs");
 
-        await new DeletePlannerListItemCommandHandler(context, new TestUser(Owner))
+        await new DeletePlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new DeletePlannerListItemCommand { Id = item.Id }, CancellationToken.None);
 
         Assert.Empty(context.PlannerListItems);
@@ -151,17 +151,17 @@ public class PlannerListItemHandlerTests
         var item = await ListSeed.ItemAsync(context, list, "Secret");
         var caller = new TestUser(Owner);
 
-        await Assert.ThrowsAsync<NotFoundException>(() => new AddPlannerListItemCommandHandler(context, caller)
+        await Assert.ThrowsAsync<NotFoundException>(() => new AddPlannerListItemCommandHandler(context, caller, TestImages.None)
             .Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "Mine" }, CancellationToken.None));
         await Assert.ThrowsAsync<NotFoundException>(() => new GetPlannerListItemsQueryHandler(context, caller)
             .Handle(new GetPlannerListItemsQuery { ListId = list.Id }, CancellationToken.None));
         await Assert.ThrowsAsync<NotFoundException>(() => new GetPlannerListItemByIdQueryHandler(context, caller)
             .Handle(new GetPlannerListItemByIdQuery { Id = item.Id }, CancellationToken.None));
-        await Assert.ThrowsAsync<NotFoundException>(() => new UpdatePlannerListItemCommandHandler(context, caller)
+        await Assert.ThrowsAsync<NotFoundException>(() => new UpdatePlannerListItemCommandHandler(context, caller, TestImages.None)
             .Handle(new UpdatePlannerListItemCommand { Id = item.Id, Text = "Changed" }, CancellationToken.None));
         await Assert.ThrowsAsync<NotFoundException>(() => new SetPlannerListItemCheckedCommandHandler(context, caller, new FixedClock(Today))
             .Handle(new SetPlannerListItemCheckedCommand { Id = item.Id, IsChecked = true }, CancellationToken.None));
-        await Assert.ThrowsAsync<NotFoundException>(() => new DeletePlannerListItemCommandHandler(context, caller)
+        await Assert.ThrowsAsync<NotFoundException>(() => new DeletePlannerListItemCommandHandler(context, caller, TestImages.None)
             .Handle(new DeletePlannerListItemCommand { Id = item.Id }, CancellationToken.None));
 
         var stored = Assert.Single(context.PlannerListItems);

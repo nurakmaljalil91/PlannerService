@@ -1,8 +1,10 @@
 #nullable enable
 using Application.Common.Interfaces;
+using Application.PlannerListItems;
 using Application.Common.Security;
 using Domain.Common;
 using Mediator;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.PlannerLists.Commands.DeletePlannerList;
 
@@ -24,16 +26,19 @@ public class DeletePlannerListCommandHandler : IRequestHandler<DeletePlannerList
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly ListItemImages _images;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DeletePlannerListCommandHandler"/> class.
     /// </summary>
     /// <param name="context">The application database context.</param>
     /// <param name="user">The current authenticated user.</param>
-    public DeletePlannerListCommandHandler(IApplicationDbContext context, IUser user)
+    /// <param name="images">Attaches item images and deletes image files no longer used.</param>
+    public DeletePlannerListCommandHandler(IApplicationDbContext context, IUser user, ListItemImages images)
     {
         _context = context;
         _user = user;
+        _images = images;
     }
 
     /// <summary>
@@ -46,11 +51,14 @@ public class DeletePlannerListCommandHandler : IRequestHandler<DeletePlannerList
     {
         var entity = await _context.GetOwnedListAsync(request.Id, _user.UserId, cancellationToken);
 
-        var items = _context.PlannerListItems.Where(i => i.ListId == entity.Id);
+        var items = await _context.PlannerListItems
+            .Where(i => i.ListId == entity.Id)
+            .ToListAsync(cancellationToken);
         _context.PlannerListItems.RemoveRange(items);
         _context.PlannerLists.Remove(entity);
 
         await _context.SaveChangesAsync(cancellationToken);
+        await _images.DeleteUnusedAsync(items.Select(i => i.ImageFileId));
 
         return BaseResponse<string>.Ok($"List with id {request.Id} deleted successfully.");
     }

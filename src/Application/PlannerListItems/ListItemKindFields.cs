@@ -52,6 +52,11 @@ public interface IListItemKindFields
     /// Gets whether a grocery item is a staple; <c>null</c> means not a staple.
     /// </summary>
     bool? IsStaple { get; }
+
+    /// <summary>
+    /// Gets the FileService identifier of an image for a wishlist or bucket item; <c>null</c> means no image.
+    /// </summary>
+    long? ImageFileId { get; }
 }
 
 /// <summary>
@@ -99,6 +104,10 @@ public class ListItemKindFieldsValidator<T> : AbstractValidator<T>
         RuleFor(x => x.Aisle)
             .Must(ListItemNames.IsValidOrBlank<GroceryAisle>)
             .WithMessage($"Aisle must be one of: {string.Join(", ", ListItemNames.Aisles)}.");
+
+        RuleFor(x => x.ImageFileId)
+            .GreaterThan(0).When(x => x.ImageFileId is not null)
+            .WithMessage("Image file id must be a positive number.");
     }
 }
 
@@ -119,7 +128,7 @@ public static class ListItemKindFields
 
     /// <summary>
     /// Rejects wishlist fields on items outside wishlists, bucket fields on items outside bucket lists,
-    /// and an aisle or a staple flag of <c>true</c> on items outside grocery lists.
+    /// an image on items outside wishlists and bucket lists, and an aisle or a staple flag of <c>true</c> on items outside grocery lists.
     /// </summary>
     /// <param name="kind">The kind of the item's list.</param>
     /// <param name="fields">The submitted fields.</param>
@@ -140,6 +149,11 @@ public static class ListItemKindFields
         {
             AddIfSet(failures, nameof(fields.Category), !string.IsNullOrWhiteSpace(fields.Category), "bucket");
             AddIfSet(failures, nameof(fields.TargetDate), fields.TargetDate is not null, "bucket");
+        }
+
+        if (kind is not (ListKind.Wishlist or ListKind.Bucket))
+        {
+            AddIfSet(failures, nameof(fields.ImageFileId), fields.ImageFileId is not null, "wishlist and bucket");
         }
 
         if (kind != ListKind.Grocery)

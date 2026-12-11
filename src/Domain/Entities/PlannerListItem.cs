@@ -53,6 +53,16 @@ public class PlannerListItem : BaseAuditableEntity
     public string? Url { get; set; }
 
     /// <summary>
+    /// Gets or sets the FileService identifier of the item's image, for wishlist and bucket items.
+    /// </summary>
+    public long? ImageFileId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the public URL of the item's image, as FileService reported it when the image was attached.
+    /// </summary>
+    public string? ImageUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets how much a wishlist item is wanted.
     /// </summary>
     public ListItemPriority? Priority { get; set; }

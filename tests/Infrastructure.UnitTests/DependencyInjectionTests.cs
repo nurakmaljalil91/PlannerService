@@ -31,7 +31,9 @@ public class DependencyInjectionTests
         var configuration = BuildConfiguration(new Dictionary<string, string?>
         {
             ["UseInMemoryDatabase"] = "true",
-            ["Services:UserService:BaseUrl"] = "http://localhost:5000"
+            ["Services:UserService:BaseUrl"] = "http://localhost:5000",
+            ["Services:FileService:BaseUrl"] = "http://localhost:7061",
+            ["Services:FileService:ApiKey"] = "test-key"
         });
 
         services.AddInfrastructureServices(configuration);
@@ -48,6 +50,7 @@ public class DependencyInjectionTests
         Assert.NotNull(scoped.GetRequiredService<IDateTime>());
         Assert.NotNull(scoped.GetRequiredService<IClockService>());
         Assert.NotNull(scoped.GetRequiredService<IUserServiceClient>());
+        Assert.NotNull(scoped.GetRequiredService<IFileServiceClient>());
         Assert.NotNull(scoped.GetRequiredService<ApplicationDbContextInitialiser>());
 
         var interceptors = scoped.GetServices<ISaveChangesInterceptor>();
@@ -68,6 +71,24 @@ public class DependencyInjectionTests
         });
 
         Assert.Throws<ArgumentNullException>(() => services.AddInfrastructureServices(configuration));
+    }
+
+    /// <summary>
+    /// Verifies that a missing FileService API key stops startup.
+    /// </summary>
+    [Fact]
+    public void AddInfrastructureServices_ThrowsWhenFileServiceApiKeyMissing()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        var configuration = BuildConfiguration(new Dictionary<string, string?>
+        {
+            ["UseInMemoryDatabase"] = "true",
+            ["Services:UserService:BaseUrl"] = "http://localhost:5000",
+            ["Services:FileService:BaseUrl"] = "http://localhost:7061"
+        });
+
+        Assert.ThrowsAny<ArgumentException>(() => services.AddInfrastructureServices(configuration));
     }
 
     private static IConfiguration BuildConfiguration(Dictionary<string, string?> values)

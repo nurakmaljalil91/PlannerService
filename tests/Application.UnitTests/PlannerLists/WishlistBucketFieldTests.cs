@@ -40,7 +40,7 @@ public class WishlistBucketFieldTests
         };
 
         Assert.True(_addValidator.Validate(command).IsValid);
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner)).Handle(command, CancellationToken.None);
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None).Handle(command, CancellationToken.None);
 
         Assert.Equal(3999.00m, result.Data!.Price);
         Assert.Equal("MYR", result.Data.Currency);
@@ -58,7 +58,7 @@ public class WishlistBucketFieldTests
         await using var context = TestDbContextFactory.Create();
         var wishlist = await ListSeed.ListAsync(context, Owner, "Things to buy", ListKind.Wishlist);
         var general = await ListSeed.ListAsync(context, Owner, "To do");
-        var handler = new AddPlannerListItemCommandHandler(context, new TestUser(Owner));
+        var handler = new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None);
 
         var wish = await handler.Handle(new AddPlannerListItemCommand { ListId = wishlist.Id, Text = "Desk" }, CancellationToken.None);
         var task = await handler.Handle(new AddPlannerListItemCommand { ListId = general.Id, Text = "Call" }, CancellationToken.None);
@@ -84,7 +84,7 @@ public class WishlistBucketFieldTests
         };
 
         Assert.True(_addValidator.Validate(command).IsValid);
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner)).Handle(command, CancellationToken.None);
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None).Handle(command, CancellationToken.None);
 
         Assert.Equal("travel", result.Data!.Category);
         Assert.Equal(new DateOnly(2027, 4, 1), result.Data.TargetDate);
@@ -177,7 +177,7 @@ public class WishlistBucketFieldTests
         var command = WithField(new AddPlannerListItemCommand { ListId = list.Id, Text = "Item" }, field);
 
         var ex = await Assert.ThrowsAsync<ValidationException>(() =>
-            new AddPlannerListItemCommandHandler(context, new TestUser(Owner)).Handle(command, CancellationToken.None));
+            new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None).Handle(command, CancellationToken.None));
 
         Assert.Contains(field, ex.Errors.Keys);
         Assert.Empty(context.PlannerListItems);
@@ -194,7 +194,7 @@ public class WishlistBucketFieldTests
         var item = await ListSeed.ItemAsync(context, list, "Desk");
 
         await Assert.ThrowsAsync<ValidationException>(() =>
-            new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner))
+            new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
                 .Handle(new UpdatePlannerListItemCommand { Id = item.Id, Text = "Chair", Category = "travel" }, CancellationToken.None));
 
         Assert.Equal("Desk", context.PlannerListItems.Single().Text);
@@ -209,7 +209,7 @@ public class WishlistBucketFieldTests
         await using var context = TestDbContextFactory.Create();
         var list = await ListSeed.ListAsync(context, Owner, "Things to buy", ListKind.Wishlist);
         var item = await ListSeed.ItemAsync(context, list, "Desk");
-        var handler = new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner));
+        var handler = new UpdatePlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None);
 
         var priced = await handler.Handle(
             new UpdatePlannerListItemCommand { Id = item.Id, Text = "Desk", Price = 899m, Currency = "MYR", Priority = "low" },

@@ -51,6 +51,18 @@ Here are functionalities for this web api:
 - This will make sure the application run without database connection
 - Start the project using Visual Studio 2026 or JetBrains Rider
 
+## Service dependencies
+
+PlannerService calls two other Cerxos services. Both settings are required at startup.
+
+| Setting | Environment variable | Used for |
+|---|---|---|
+| `Services:UserService:BaseUrl` | `Services__UserService__BaseUrl` | Checking users when calendars are created or shared. |
+| `Services:FileService:BaseUrl` | `Services__FileService__BaseUrl` | Wishlist and bucket item images. |
+| `Services:FileService:ApiKey` | `Services__FileService__ApiKey` | FileService's service API key (`FILE_SERVICE_API_KEY` in the root Docker Compose files). |
+
+**List item images.** Wishlist and bucket items take an `imageFileId` from a FileService upload. On create and update, PlannerService looks the file up with the caller's token, rejects it (400) unless it is the caller's own image, and stores the URL FileService reports. When an image is replaced or removed, or its item or list is deleted, PlannerService deletes the old file with the service API key after saving. This cleanup is best-effort: a FileService failure is logged and the Planner change still succeeds. `PUT /api/ListItems/{id}` replaces the whole item, so clients must send the current `imageFileId` back to keep the image.
+
 ## Using Real Database
 
 - Install PostgreSQL from [here](https://www.postgresql.org/download/)

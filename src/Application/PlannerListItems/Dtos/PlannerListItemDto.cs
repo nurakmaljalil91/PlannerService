@@ -27,6 +27,8 @@ public class PlannerListItemDto
         Price = source.Price;
         Currency = source.Currency;
         Url = source.Url;
+        ImageFileId = source.ImageFileId;
+        ImageUrl = source.ImageUrl;
         Priority = ListItemNames.ToName(source.Priority);
         Category = ListItemNames.ToName(source.Category);
         TargetDate = source.TargetDate;
@@ -95,6 +97,16 @@ public class PlannerListItemDto
     /// Gets a link to a wishlist item.
     /// </summary>
     public string? Url { get; init; }
+
+    /// <summary>
+    /// Gets the FileService identifier of the item's image.
+    /// </summary>
+    public long? ImageFileId { get; init; }
+
+    /// <summary>
+    /// Gets the public URL of the item's image.
+    /// </summary>
+    public string? ImageUrl { get; init; }
 
     /// <summary>
     /// Gets the priority of a wishlist item: <c>low</c>, <c>medium</c> or <c>high</c>; <c>null</c> for other kinds.

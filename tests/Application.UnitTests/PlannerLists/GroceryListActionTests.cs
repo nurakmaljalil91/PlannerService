@@ -73,7 +73,7 @@ public class GroceryListActionTests
         await StapleAsync(context, list, "Milk");
         await ListSeed.ItemAsync(context, list, "Rice");
 
-        var result = await new ClearDoneItemsCommandHandler(context, new TestUser(Owner))
+        var result = await new ClearDoneItemsCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new ClearDoneItemsCommand { Id = list.Id }, CancellationToken.None);
 
         Assert.Equal(2, result.Data);
@@ -97,7 +97,7 @@ public class GroceryListActionTests
 
         var trip = await Assert.ThrowsAsync<ValidationException>(() => new StartNewTripCommandHandler(context, new TestUser(Owner))
             .Handle(new StartNewTripCommand { Id = list.Id }, CancellationToken.None));
-        var clear = await Assert.ThrowsAsync<ValidationException>(() => new ClearDoneItemsCommandHandler(context, new TestUser(Owner))
+        var clear = await Assert.ThrowsAsync<ValidationException>(() => new ClearDoneItemsCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new ClearDoneItemsCommand { Id = list.Id }, CancellationToken.None));
 
         Assert.Contains("Kind", trip.Errors.Keys);
@@ -119,7 +119,7 @@ public class GroceryListActionTests
 
         await Assert.ThrowsAsync<NotFoundException>(() => new StartNewTripCommandHandler(context, new TestUser(Owner))
             .Handle(new StartNewTripCommand { Id = list.Id }, CancellationToken.None));
-        await Assert.ThrowsAsync<NotFoundException>(() => new ClearDoneItemsCommandHandler(context, new TestUser(Owner))
+        await Assert.ThrowsAsync<NotFoundException>(() => new ClearDoneItemsCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new ClearDoneItemsCommand { Id = list.Id }, CancellationToken.None));
 
         Assert.True(milk.IsChecked);

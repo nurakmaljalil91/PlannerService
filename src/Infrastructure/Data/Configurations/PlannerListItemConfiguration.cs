@@ -35,6 +35,9 @@ public class PlannerListItemConfiguration : IEntityTypeConfiguration<PlannerList
         builder.Property(i => i.Url)
             .HasMaxLength(2048);
 
+        builder.Property(i => i.ImageUrl)
+            .HasMaxLength(2048);
+
         builder.Property(i => i.Priority)
             .HasConversion<string>()
             .HasMaxLength(10);

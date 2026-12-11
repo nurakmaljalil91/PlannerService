@@ -1,5 +1,6 @@
 #nullable enable
 using Application.Common.Interfaces;
+using Application.PlannerListItems;
 using Application.Common.Security;
 using Domain.Common;
 using Mediator;
@@ -26,16 +27,19 @@ public class ClearDoneItemsCommandHandler : IRequestHandler<ClearDoneItemsComman
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly ListItemImages _images;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ClearDoneItemsCommandHandler"/> class.
     /// </summary>
     /// <param name="context">The application database context.</param>
     /// <param name="user">The current authenticated user.</param>
-    public ClearDoneItemsCommandHandler(IApplicationDbContext context, IUser user)
+    /// <param name="images">Attaches item images and deletes image files no longer used.</param>
+    public ClearDoneItemsCommandHandler(IApplicationDbContext context, IUser user, ListItemImages images)
     {
         _context = context;
         _user = user;
+        _images = images;
     }
 
     /// <summary>
@@ -55,6 +59,7 @@ public class ClearDoneItemsCommandHandler : IRequestHandler<ClearDoneItemsComman
 
         _context.PlannerListItems.RemoveRange(done);
         await _context.SaveChangesAsync(cancellationToken);
+        await _images.DeleteUnusedAsync(done.Select(i => i.ImageFileId));
 
         return BaseResponse<int>.Ok(done.Count, $"Cleared {done.Count} done item(s).");
     }

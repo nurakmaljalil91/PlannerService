@@ -64,6 +64,12 @@ public class UpdatePlannerListItemCommand : IRequest<BaseResponse<PlannerListIte
     public bool? IsStaple { get; set; }
 
     /// <summary>
+    /// Gets or sets the FileService identifier of an image the caller uploaded, for wishlist and bucket items;
+    /// <c>null</c> means no image.
+    /// </summary>
+    public long? ImageFileId { get; set; }
+
+    /// <summary>
     /// Gets or sets a new position; <c>null</c> keeps the current one.
     /// </summary>
     public int? SortOrder { get; set; }
@@ -76,16 +82,19 @@ public class UpdatePlannerListItemCommandHandler : IRequestHandler<UpdatePlanner
 {
     private readonly IApplicationDbContext _context;
     private readonly IUser _user;
+    private readonly ListItemImages _images;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UpdatePlannerListItemCommandHandler"/> class.
     /// </summary>
     /// <param name="context">The application database context.</param>
     /// <param name="user">The current authenticated user.</param>
-    public UpdatePlannerListItemCommandHandler(IApplicationDbContext context, IUser user)
+    /// <param name="images">Attaches item images and deletes image files no longer used.</param>
+    public UpdatePlannerListItemCommandHandler(IApplicationDbContext context, IUser user, ListItemImages images)
     {
         _context = context;
         _user = user;
+        _images = images;
     }
 
     /// <summary>
@@ -108,6 +117,7 @@ public class UpdatePlannerListItemCommandHandler : IRequestHandler<UpdatePlanner
         entity.Quantity = request.Quantity;
         entity.Unit = ListItemRules.TrimToNull(request.Unit);
         ListItemKindFields.ApplyTo(entity, kind, request);
+        var unusedImage = await _images.SetAsync(entity, request.ImageFileId, cancellationToken);
 
         if (request.SortOrder is { } sortOrder)
         {
@@ -115,6 +125,7 @@ public class UpdatePlannerListItemCommandHandler : IRequestHandler<UpdatePlanner
         }
 
         await _context.SaveChangesAsync(cancellationToken);
+        await _images.DeleteUnusedAsync([unusedImage]);
 
         return BaseResponse<PlannerListItemDto>.Ok(await ListItemDtos.ForItemAsync(_context, entity, cancellationToken), "List item updated.");
     }

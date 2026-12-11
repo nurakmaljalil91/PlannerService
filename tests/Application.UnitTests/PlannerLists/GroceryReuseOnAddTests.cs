@@ -24,7 +24,7 @@ public class GroceryReuseOnAddTests
         var eggs = await ListSeed.ItemAsync(context, list, "Eggs", sortOrder: 0, checkedAt: Yesterday);
         await ListSeed.ItemAsync(context, list, "Rice", sortOrder: 1);
 
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner))
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "eggs ", Quantity = 10 }, CancellationToken.None);
 
         Assert.True(result.Data!.Reused);
@@ -47,7 +47,7 @@ public class GroceryReuseOnAddTests
         var list = await ListSeed.ListAsync(context, Owner, "Groceries", ListKind.Grocery);
         await ListSeed.ItemAsync(context, list, "Milk");
 
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner))
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "Milk" }, CancellationToken.None);
 
         Assert.False(result.Data!.Reused);
@@ -64,7 +64,7 @@ public class GroceryReuseOnAddTests
         var list = await ListSeed.ListAsync(context, Owner, "Packing");
         await ListSeed.ItemAsync(context, list, "Passport", checkedAt: Yesterday);
 
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner))
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "Passport" }, CancellationToken.None);
 
         Assert.False(result.Data!.Reused);
@@ -82,7 +82,7 @@ public class GroceryReuseOnAddTests
         await ListSeed.ItemAsync(context, list, "Bread", checkedAt: Yesterday.AddDays(-7));
         var recent = await ListSeed.ItemAsync(context, list, "bread", checkedAt: Yesterday);
 
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner))
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "BREAD" }, CancellationToken.None);
 
         Assert.Equal(recent.Id, result.Data!.Id);
@@ -104,7 +104,7 @@ public class GroceryReuseOnAddTests
         milk.IsStaple = true;
         await context.SaveChangesAsync(CancellationToken.None);
 
-        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner))
+        var result = await new AddPlannerListItemCommandHandler(context, new TestUser(Owner), TestImages.None)
             .Handle(new AddPlannerListItemCommand { ListId = list.Id, Text = "Milk", Unit = "carton" }, CancellationToken.None);
 
         Assert.True(result.Data!.Reused);
